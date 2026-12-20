@@ -1,0 +1,148 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all paths unless explicitly allowed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(value) {
+      return value is timestamp && value <= request.time;
+    }
+
+    function isValidUrl(value) {
+      return value is string && value.size() <= 1000;
+    }
+
+    // --- Entity Validators ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.preferredCategory is string && data.preferredCategory.size() >= 1 && data.preferredCategory.size() <= 60 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWatchlistItem(data, userId, movieId) {
+      return data.userId is string && data.userId == userId &&
+             data.movieId is string && data.movieId == movieId && data.movieId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.subtitle is string && data.subtitle.size() <= 300 &&
+             isValidUrl(data.posterUrl) &&
+             isValidUrl(data.backdropUrl) &&
+             (!('streamUrl' in data) || isValidUrl(data.streamUrl)) &&
+             (!('archiveIdentifier' in data) || (data.archiveIdentifier is string && data.archiveIdentifier.size() <= 200)) &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.year is int && data.year >= 1890 && data.year <= 2100 &&
+             data.durationLabel is string && data.durationLabel.size() <= 40 &&
+             data.sourceLabel is string && data.sourceLabel.size() >= 1 && data.sourceLabel.size() <= 60 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWatchProgress(data, userId, movieId) {
+      return data.userId is string && data.userId == userId &&
+             data.movieId is string && data.movieId == movieId && data.movieId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             isValidUrl(data.posterUrl) &&
+             isValidUrl(data.backdropUrl) &&
+             (!('streamUrl' in data) || isValidUrl(data.streamUrl)) &&
+             (!('archiveIdentifier' in data) || (data.archiveIdentifier is string && data.archiveIdentifier.size() <= 200)) &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.year is int && data.year >= 1890 && data.year <= 2100 &&
+             data.durationLabel is string && data.durationLabel.size() <= 40 &&
+             data.sourceLabel is string && data.sourceLabel.size() >= 1 && data.sourceLabel.size() <= 60 &&
+             data.positionMs is int && data.positionMs >= 0 && data.positionMs <= 86400000 &&
+             data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 86400000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'preferredCategory', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'preferredCategory', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredCategory', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // User's My List watchlist
+      match /watchlist/{movieId} {
+        allow get: if isOwner(userId) && isValidId(movieId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(movieId) &&
+                         incoming().keys().hasAll(['userId', 'movieId', 'title', 'subtitle', 'posterUrl', 'backdropUrl', 'category', 'year', 'durationLabel', 'sourceLabel', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'movieId', 'title', 'subtitle', 'posterUrl', 'backdropUrl', 'streamUrl', 'archiveIdentifier', 'category', 'year', 'durationLabel', 'sourceLabel', 'createdAt', 'updatedAt']) &&
+                         isValidWatchlistItem(incoming(), userId, movieId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(movieId) &&
+                         isValidWatchlistItem(incoming(), userId, movieId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().movieId == existing().movieId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'posterUrl', 'backdropUrl', 'streamUrl', 'archiveIdentifier', 'category', 'year', 'durationLabel', 'sourceLabel', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(movieId);
+      }
+
+      // User's Continue Watching history
+      match /history/{movieId} {
+        allow get: if isOwner(userId) && isValidId(movieId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(movieId) &&
+                         incoming().keys().hasAll(['userId', 'movieId', 'title', 'posterUrl', 'backdropUrl', 'category', 'year', 'durationLabel', 'sourceLabel', 'positionMs', 'durationMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'movieId', 'title', 'posterUrl', 'backdropUrl', 'streamUrl', 'archiveIdentifier', 'category', 'year', 'durationLabel', 'sourceLabel', 'positionMs', 'durationMs', 'createdAt', 'updatedAt']) &&
+                         isValidWatchProgress(incoming(), userId, movieId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(movieId) &&
+                         isValidWatchProgress(incoming(), userId, movieId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().movieId == existing().movieId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'posterUrl', 'backdropUrl', 'streamUrl', 'archiveIdentifier', 'category', 'year', 'durationLabel', 'sourceLabel', 'positionMs', 'durationMs', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(movieId);
+      }
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User preferences and display metadata stored under /users/{userId}. Does not store sensitive PII like email.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Viewer display name." },
+        "preferredCategory": { "type": "string", "description": "Last selected genre filter chip." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "preferredCategory", "createdAt", "updatedAt"]
+    },
+    "WatchlistItem": {
+      "title": "WatchlistItem",
+      "description": "Movie saved to the user's personal My List watchlist.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "movieId": { "type": "string", "description": "Sanitized unique movie identifier matching the document ID." },
+        "title": { "type": "string", "description": "Movie title." },
+        "subtitle": { "type": "string", "description": "Short tagline or director line." },
+        "posterUrl": { "type": "string", "description": "Poster image URL." },
+        "backdropUrl": { "type": "string", "description": "Landscape backdrop image URL." },
+        "streamUrl": { "type": "string", "description": "Optional direct MP4 stream URL if resolved." },
+        "archiveIdentifier": { "type": "string", "description": "Optional Internet Archive item identifier for stream resolution." },
+        "category": { "type": "string", "description": "Primary genre category." },
+        "year": { "type": "integer", "description": "Release year." },
+        "durationLabel": { "type": "string", "description": "Readable duration string (e.g., 1h 36m)." },
+        "sourceLabel": { "type": "string", "description": "Verified legal source label." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "movieId",
+        "title",
+        "subtitle",
+        "posterUrl",
+        "backdropUrl",
+        "category",
+        "year",
+        "durationLabel",
+        "sourceLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WatchProgress": {
+      "title": "WatchProgress",
+      "description": "Playback progress entry powering the Continue Watching row.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "movieId": { "type": "string", "description": "Sanitized unique movie identifier matching the document ID." },
+        "title": { "type": "string", "description": "Movie title." },
+        "posterUrl": { "type": "string", "description": "Poster image URL." },
+        "backdropUrl": { "type": "string", "description": "Landscape backdrop image URL." },
+        "streamUrl": { "type": "string", "description": "Optional direct MP4 stream URL." },
+        "archiveIdentifier": { "type": "string", "description": "Optional Internet Archive identifier." },
+        "category": { "type": "string", "description": "Primary genre category." },
+        "year": { "type": "integer", "description": "Release year." },
+        "durationLabel": { "type": "string", "description": "Readable duration string." },
+        "sourceLabel": { "type": "string", "description": "Verified legal source label." },
+        "positionMs": { "type": "integer", "description": "Last saved playback position in milliseconds." },
+        "durationMs": { "type": "integer", "description": "Total media duration in milliseconds." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "movieId",
+        "title",
+        "posterUrl",
+        "backdropUrl",
+        "category",
+        "year",
+        "durationLabel",
+        "sourceLabel",
+        "positionMs",
+        "durationMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user viewer profile and genre preference."
+    },
+    "/users/{userId}/watchlist/{movieId}": {
+      "schema": { "$ref": "#/entities/WatchlistItem" },
+      "description": "User's saved My List movies."
+    },
+    "/users/{userId}/history/{movieId}": {
+      "schema": { "$ref": "#/entities/WatchProgress" },
+      "description": "User's Continue Watching playback history and resume timestamps."
+    }
+  }
+}

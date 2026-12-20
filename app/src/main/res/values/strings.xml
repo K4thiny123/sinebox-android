@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">SineBox</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_my_list">My List</string>
+    <string name="nav_profile">Profile</string>
+    <string name="auth_tagline">Stream free, legal open-source and public-domain cinema anytime.</string>
+    <string name="auth_subtitle">Sync your watchlist and continue watching across devices with Google.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="action_play">Play</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_my_list">My List</string>
+    <string name="action_in_list">Listed</string>
+    <string name="action_info">Info</string>
+    <string name="action_retry">Retry</string>
+    <string name="search_placeholder">Search movies, genres, classics…</string>
+    <string name="empty_my_list_title">Your list is empty</string>
+    <string name="empty_my_list_body">Save movies you want to watch later and they will sync to your account.</string>
+    <string name="empty_history_title">Nothing in progress yet</string>
+    <string name="empty_history_body">Start playing any movie and your progress will be saved automatically.</string>
+    <string name="sources_note_title">Verified Legal Sources</string>
+    <string name="sources_note_body">All movies stream directly from free, legal sources including Internet Archive public-domain collections and Blender Foundation open movies.</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "SineBox",
+  "description": "Netflix-style movie streaming app with real playable public-domain and open-source films, categories, search, watchlist, continue watching, and Google Sign-In.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
